@@ -199,7 +199,7 @@ Booking object: `{ id, slot, service, name, phone, status, created_at, cancelled
 
 ## 7. Security Controls
 
-- **Secrets & configuration:** Server reads only optional `PORT`, `HOST`, `DB_PATH`; no secrets required and no `.env` loader. `.gitignore` excludes `.env`, `.env.local`, `.env.*.local`, databases, keys, and `brag-output/`; `.env.example` holds blank optional names only.
+- **Secrets & configuration:** Server reads only optional `PORT`, `HOST`, `DB_PATH`; no secrets required and no `.env` loader. `.gitignore` excludes `.env` and `.env.*` except `.env.example`, plus databases, keys, and `brag-output/`; `.env.example` holds blank optional names only.
 - **Input & mass-assignment safety:** Field parsers select explicit fields; raw JSON is never spread into SQL. Every query uses `?` placeholders via `db.prepare`. Limits: body ≤ 64 KB; name trimmed, internal whitespace collapsed to single spaces, 2–80 characters, with no remaining control characters (`U+0000`–`U+001F`, `U+007F`); phone normalised to `+91` plus 10 digits; slot regex-checked and date-validated; idempotency key 8–128 characters from `[A-Za-z0-9._:-]`.
 - **Auth & IDOR:** Deliberately absent on this public demo API — no login, session, or ownership check on cancels; anyone with a booking id can cancel. Not safe for real customer data until ownership/auth is added.
 - **Error hygiene:** Expected errors use `{ error: { code, message, field? } }`; unexpected errors are logged server-side and returned as `500 INTERNAL`; health never includes exception text; booking responses omit internal `idempotency_key` and `request_hash`; `409 SLOT_TAKEN` reveals no other booking details.
