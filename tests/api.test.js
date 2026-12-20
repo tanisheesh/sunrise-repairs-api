@@ -308,10 +308,19 @@ test('GET / and GET /health describe the service', async () => {
   await withServer(async ({ baseUrl }) => {
     const health = await call(baseUrl, 'GET', '/health');
     assert.equal(health.status, 200);
-    assert.deepEqual(health.body, { status: 'ok' });
+    assert.equal(health.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(health.body, {
+      status: 'ok',
+      service: 'sunrise-repairs-api',
+      uptimeSeconds: 0,
+      timestamp: '2026-12-20T06:00:00.000Z',
+      checks: { app: 'ok', database: 'ok' },
+    });
 
     const root = await call(baseUrl, 'GET', '/');
     assert.equal(root.status, 200);
     assert.ok(root.body.endpoints.includes('POST /bookings'));
+    assert.ok(root.body.endpoints.includes('GET /openapi.json'));
+    assert.ok(root.body.endpoints.includes('GET /api-docs'));
   });
 });

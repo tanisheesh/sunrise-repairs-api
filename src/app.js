@@ -1,5 +1,8 @@
 import { ApiError } from './errors.js';
+import { API_DOCS_HTML } from './api-docs.js';
 import { bookSlot, cancelBooking, listFreeSlots, toBookingResponse } from './bookings.js';
+import { checkHealth } from './health.js';
+import { openApiSpec } from './openapi.js';
 import { horizonEnd, shopToday } from './slots.js';
 import {
   parseDateQuery,
@@ -20,6 +23,8 @@ const MAX_BODY_BYTES = 64 * 1024;
  * @param {{ now?: () => number }} [options]
  */
 export function createHandler(db, { now = Date.now } = {}) {
+  const startedAt = now();
+
   return async function handler(req, res) {
     // A client that disconnects mid-response must not crash the process with
     // an unhandled 'error' event on the response stream.
@@ -31,7 +36,7 @@ export function createHandler(db, { now = Date.now } = {}) {
           ? url.pathname.slice(0, -1)
           : url.pathname;
 
-      await route({ req, res, url, pathname, db, now });
+      await route({ req, res, url, pathname, db, now, startedAt });
     } catch (error) {
       if (error instanceof ApiError) return sendError(res, error);
       console.error(error);
@@ -40,23 +45,36 @@ export function createHandler(db, { now = Date.now } = {}) {
   };
 }
 
-async function route({ req, res, url, pathname, db, now }) {
+async function route({ req, res, url, pathname, db, now, startedAt }) {
   if (pathname === '/') {
     if (!ensureMethod(req, res, 'GET')) return;
     return sendJson(res, 200, {
-      name: 'Sunrise Repairs booking API',
+      name: 'Sunrise Repairs API',
       endpoints: [
         'GET /slots?date=YYYY-MM-DD',
         'POST /bookings',
         'DELETE /bookings/{id}',
         'GET /health',
+        'GET /openapi.json',
+        'GET /api-docs',
       ],
     });
   }
 
   if (pathname === '/health') {
     if (!ensureMethod(req, res, 'GET')) return;
-    return sendJson(res, 200, { status: 'ok' });
+    const { statusCode, body } = checkHealth(db, { startedAt, now });
+    return sendJson(res, statusCode, body, { 'cache-control': 'no-store' });
+  }
+
+  if (pathname === '/openapi.json') {
+    if (!ensureMethod(req, res, 'GET')) return;
+    return sendJson(res, 200, openApiSpec(), { 'cache-control': 'public, max-age=300' });
+  }
+
+  if (pathname === '/api-docs') {
+    if (!ensureMethod(req, res, 'GET')) return;
+    return sendHtml(res, 200, API_DOCS_HTML, { 'cache-control': 'public, max-age=300' });
   }
 
   if (pathname === '/slots') {
@@ -175,6 +193,15 @@ function sendJson(res, status, body, headers = {}) {
     ...headers,
   });
   res.end(payload);
+}
+
+function sendHtml(res, status, html, headers = {}) {
+  res.writeHead(status, {
+    'content-type': 'text/html; charset=utf-8',
+    'content-length': Buffer.byteLength(html),
+    ...headers,
+  });
+  res.end(html);
 }
 
 function sendError(res, error) {
