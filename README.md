@@ -46,6 +46,14 @@ Configuration, seeded calendar, and troubleshooting live in [docs/SETUP.md](docs
 
 ---
 
+## Launch film
+
+A 22-second launch film, no voiceover — the API itself: one 09:00 slot, twenty simultaneous `POST /bookings` requests, one `201`, nineteen `409 SLOT_TAKEN`, then cancel and rebook.
+
+https://github.com/user-attachments/assets/02bad8ec-59eb-49a4-9947-7ec3f9895fcb
+
+---
+
 ## What you get
 
 - **Free-slot calendar** — `GET /slots?date=YYYY-MM-DD` lists unbooked one-hour IST slots (9 per day, 09:00–18:00, 14-day window).
